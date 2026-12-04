@@ -37,6 +37,34 @@ use super::refresh::refresh_account_token;
 const CONFIG_FILE: &str = "proxy.json";
 const DEFAULT_CLIENT_VERSION: &str = "5.5.4";
 const DEFAULT_CLI_VERSION: &str = "2.137.1";
+
+/// 按账号分化的客户端版本池（风控整改 2026-12-04）。
+/// 旧实现全账号共用 5.5.4/2.137.1，上游按 UA 聚类会把整批号判成同一客户端。
+/// 同一 uid 每次结果一致（FNV-1a 稳定哈希），不随机漂移。
+const CLIENT_VERSIONS: &[&str] = &["5.5.4", "5.5.5", "5.5.6", "5.4.2", "5.6.0"];
+const CLI_VERSIONS: &[&str] = &["2.137.1", "2.136.0", "2.135.2", "2.134.1", "2.133.0"];
+
+fn account_hash(uid: &str) -> u64 {
+    let mut h: u64 = 0xcbf29ce484222325;
+    for b in uid.as_bytes() {
+        h ^= *b as u64;
+        h = h.wrapping_mul(0x100000001b3);
+    }
+    h
+}
+
+/// 按账号返回桌面 UA；无 uid 时回落官方默认值。
+fn account_desktop_ua(uid: &str) -> String {
+    if uid.is_empty() {
+        return format!(
+            "WorkBuddy/{DEFAULT_CLIENT_VERSION} WorkBuddy/{DEFAULT_CLIENT_VERSION} CLI/{DEFAULT_CLI_VERSION}"
+        );
+    }
+    let h = account_hash(uid);
+    let cv = CLIENT_VERSIONS[(h % CLIENT_VERSIONS.len() as u64) as usize];
+    let lv = CLI_VERSIONS[((h >> 17) % CLI_VERSIONS.len() as u64) as usize];
+    format!("WorkBuddy/{cv} WorkBuddy/{cv} CLI/{lv}")
+}
 /// token 剩余有效期小于该值时先刷新再出站。
 const REFRESH_MARGIN_MS: i64 = 2 * 60 * 60 * 1000;
 /// 单账号失败后的冷却时间。
@@ -1418,12 +1446,8 @@ fn chat_headers(acc: &Value) -> HashMap<String, String> {
     let endpoint = upstream_endpoint(acc);
     h.insert("Origin".into(), endpoint.into());
     h.insert("Referer".into(), format!("{endpoint}/"));
-    h.insert(
-        "User-Agent".into(),
-        format!(
-            "WorkBuddy/{DEFAULT_CLIENT_VERSION} WorkBuddy/{DEFAULT_CLIENT_VERSION} CLI/{DEFAULT_CLI_VERSION}"
-        ),
-    );
+    // UA 按账号分化：同一 uid 稳定，不同账号不同客户端版本（风控整改 2026-12-04）
+    h.insert("User-Agent".into(), account_desktop_ua(uid));
     h.insert("X-CodeBuddy-Request".into(), "1".into());
     h.insert("Accept-Language".into(), "zh-CN".into());
 
