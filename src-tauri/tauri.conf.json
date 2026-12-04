@@ -44,12 +44,7 @@
       "icons/icon.ico"
     ]
   },
-  "plugins": {
-    "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IHRhdXJpIHNpZ25pbmcga2V5CkFxTUkxNDlUTGJKODBQZDhnMFhrcDhYRDFJeUdvN2g2UkcvWUtEUk9mYnRQRTc5VWtpZ3loMHc9Cg==",
-      "endpoints": [
-        "https://github.com/cv-superding/WorkBuddy-Switch2api/releases/latest/download/latest.json",
-        "https://github.com/cv-superding/WorkBuddy-Switch2api/releases/latest/download/latest-{{target}}-{{arch}}.json"
+  "plugins": {}-{{arch}}.json"
       ]
     }
   }
