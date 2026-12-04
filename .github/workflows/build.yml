@@ -301,9 +301,15 @@ jobs:
               exit 1
             fi
           fi
-          if [ ! -f "$ARCHIVE" ] || [ ! -f "$ARCHIVE.sig" ]; then
-            echo "error: missing signed updater archive ($ARCHIVE)" >&2
+          if [ ! -f "$ARCHIVE" ]; then
+            echo "error: missing updater archive ($ARCHIVE)" >&2
             exit 1
+          fi
+          # fork build: skip updater signature when no valid key configured
+          if [ ! -f "$ARCHIVE.sig" ]; then
+            echo "WARN: no .sig, uploading unsigned exe only"
+            cp "$ARCHIVE" "dist-bin/$UPDATE_ARCHIVE_NAME"
+            exit 0
           fi
           cp "$ARCHIVE" "dist-bin/$UPDATE_ARCHIVE_NAME"
           cp "$ARCHIVE.sig" "dist-bin/$UPDATE_ARCHIVE_NAME.sig"
